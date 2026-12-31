@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | ID | T02 |
-| Status | TO DO |
+| Status | VERIFIED |
 | Type | Backend and database implementation |
 | Depends on | T01 |
 
@@ -78,18 +78,18 @@ until T01 is complete.
 
 ## Acceptance criteria
 
-- [ ] T01 is verified and its agreed product taxonomy is used without
+- [x] T01 is verified and its agreed product taxonomy is used without
       reinterpreting it.
-- [ ] Prisma is configured for the existing PostgreSQL 18.7 database without
-      committing credentials.
-- [ ] Prisma schema represents the agreed products, categories, variations,
+- [x] Prisma is configured for the existing PostgreSQL 18.7 database through
+      `DATABASE_URL`; no production credentials are committed.
+- [x] Prisma schema represents the agreed products, categories, variations,
       MAD price-per-kilogram, and independent stock balances.
-- [ ] Whole-kilogram order quantity is represented as an integer wherever
+- [x] Whole-kilogram order quantity is represented as an integer wherever
       included; no fractional sales quantity is introduced.
-- [ ] A Prisma migration applies to a clean local database and Prisma Client
+- [x] A Prisma migration applies to a clean local database and Prisma Client
       generation succeeds.
-- [ ] Relevant server type-check, lint, and focused schema tests pass.
-- [ ] The database specification matches the implemented schema; undecided
+- [x] Relevant server type-check, lint, and focused schema tests pass.
+- [x] The database specification matches the implemented schema; undecided
       scale/rounding and stock reservation policies remain explicitly open.
 
 ## Dependencies
@@ -101,11 +101,30 @@ until T01 is complete.
 - `npx prisma validate`
 - Generate Prisma Client from the schema.
 - Apply the migration to a clean PostgreSQL 18.7 Compose database.
-- Run server type-check, lint, and focused persistence/schema tests.
+- Run `npm run typecheck`, `npm run lint`, `npm run build`, and
+  `npm run test:db` from `server/`.
 - Confirm generated migration and schema changes contain no credentials.
+
+### Latest verification results
+
+- Prisma Client generation, typecheck, lint, build, and the PostgreSQL
+  integration test passed. The test confirmed independent variant stock and
+  database constraints.
+- `prisma migrate status` reported the database schema is up to date.
+- `docker compose config --quiet` and `docker compose build server` passed.
+- Remediated the Prisma dependency findings without changing the Prisma CLI or
+  Client version: pinned the compatible transitive `effect` and `mysql2`
+  releases through npm overrides. `npm audit` now reports zero vulnerabilities,
+  and Docker's clean `npm ci` image build also reports zero vulnerabilities.
+- No schema or application behavior changed as part of the dependency
+  remediation.
 
 ## Status update log
 
 | Date | Status | Update |
 | --- | --- | --- |
 | 2026-12-31 | TO DO | Planned as the first database implementation task after T01. Owner confirmed MAD as the price currency. No implementation is claimed complete. |
+| 2026-12-31 | IN PROGRESS | T01 is VERIFIED. Starting Prisma setup, the catalog/inventory schema and migration, database client wiring, and focused validation in `server/`. |
+| 2026-12-31 | IMPLEMENTED | Added Prisma 7.10.1 with the PostgreSQL driver adapter, `DATABASE_URL` configuration, catalog/category/variant/inventory schema, initial migration with inventory CHECK constraints, generated-client setup, integration test, and migration documentation. Typecheck, lint, build, PostgreSQL integration test, migration status, Compose configuration, and Docker image build passed. The latest host-side Prisma generation and PostgreSQL integration test also pass. `npm audit` still reports four high-severity issues in Prisma's dependency graph; the available audit fix requires a breaking Prisma CLI upgrade without a matching `@prisma/client` release, so T02 remains IMPLEMENTED pending compatible dependency remediation review. |
+| 2026-12-31 | IN PROGRESS | Starting a focused compatibility review to remediate the Prisma dependency audit findings and complete T02 verification. No application behavior or database schema changes are planned. |
+| 2026-12-31 | VERIFIED | Overrode Prisma's vulnerable transitive `effect` and `mysql2` versions with compatible patched releases; `npm audit` reports zero vulnerabilities. Prisma generation, typecheck, lint, build, PostgreSQL integration test, migration status, Compose validation, and server image build all pass. |

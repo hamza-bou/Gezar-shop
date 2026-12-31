@@ -75,9 +75,13 @@ Admin ─┘                       │
 
 ### Open technical decisions
 
-- Request validation library and API error format.
+- Request validation library.
 - Production hosting, deployment, backups, and observability.
 - Global frontend state-management library, if a concrete need arises.
+
+For the public catalog API, unhandled server errors use a generic JSON error
+envelope and are logged server-side; this does not select a general request
+validation library.
 
 ## Authentication
 
@@ -134,10 +138,31 @@ depends on the session/token mechanism, which remains **Open**.
   (`postgres:18.7-alpine`).
 - Compose persists database files in a named volume.
 - Inside the Compose network, the server reaches the database at `db:5432`.
-- The current database container is infrastructure only; application schema,
-  Prisma schema/migrations, and database connection code are not yet
-  implemented.
+- `DATABASE_URL` configures the server's Prisma PostgreSQL adapter. Compose
+  provides the container URL; local Prisma CLI commands read the variable from
+  the environment or an ignored `.env` file.
+- The initial Prisma schema and migration cover products, categories,
+  product/variant membership, and per-variant inventory. User, authentication,
+  and order persistence and their API endpoints remain unimplemented.
 - No production deployment target or URL is configured yet.
+
+### Prisma workflow
+
+Run these commands from `server/` with `DATABASE_URL` set:
+
+- `npm run db:generate` generates the Prisma Client.
+- `npm run db:migrate:dev -- --name <migration_name>` creates and applies a
+  development migration.
+- `npm run db:migrate:deploy` applies committed migrations in deployment
+  environments.
+- `npm run test:db` runs the focused PostgreSQL catalog/inventory integration
+  test against the configured database.
+
+The server's `dev`, `build`, and `typecheck` scripts generate Prisma Client
+before using it. Do not commit `.env` files or database credentials. If a
+custom PostgreSQL password contains URL-reserved characters, set
+`DATABASE_URL` with the password percent-encoded and keep it consistent with
+`POSTGRES_PASSWORD`.
 
 ## Decision updates
 

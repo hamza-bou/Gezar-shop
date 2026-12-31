@@ -21,6 +21,8 @@ only agreed items are requirements.
   stock.
 - The store presents one product card per preparation and lets the customer
   choose its meat-type variation. Unavailable combinations are hidden.
+- The store hides a product card entirely when none of its variations is
+  available.
 - Physical stock is measured in kilograms at `NUMERIC(12, 3)` precision.
   Customer order quantities remain positive whole kilograms.
 
@@ -63,7 +65,29 @@ meat products and place orders.
 
 **Agreed catalog presentation:** show one card for each preparation (`Kefta`,
 `Cotlit`), allow selection of a meat-type variation (`Ghenmi`, `Bekri`,
-`Me3zi`), and hide unavailable combinations.
+`Me3zi`), hide unavailable combinations, and hide a product card when all its
+variations are unavailable.
+
+### Public catalog API
+
+`GET /api/catalog/products` is a public, read-only endpoint for the store. It
+returns active products with active variations whose independent available
+stock (`on_hand_kg - reserved_kg`) is at least 1 kg. A product with no such
+variations is omitted. Each variation's MAD `pricePerKg` is serialized as a
+decimal string to preserve precision. Category filtering is not included while
+the category taxonomy remains open.
+
+`GET /api/catalog/categories` is a public, read-only endpoint that lists active
+category IDs, names, and slugs. It does not define category taxonomy or filter
+products by category.
+
+The store catalog route `/` consumes the products endpoint, shows one card per
+returned product, and lets the customer select one of its returned variations.
+It displays the selected price per kilogram without performing stock
+calculations in the client.
+
+An unhandled server error returns HTTP 500 with a generic JSON error envelope;
+the underlying error is logged server-side and is not exposed to the client.
 
 ### Proposed capabilities
 
