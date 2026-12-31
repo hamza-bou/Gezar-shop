@@ -1,0 +1,60 @@
+services:
+  store:
+    build:
+      context: ./store
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./store:/app
+      - store_node_modules:/app/node_modules
+
+  admin:
+    build:
+      context: ./admin
+    ports:
+      - "5174:5173"
+    volumes:
+      - ./admin:/app
+      - admin_node_modules:/app/node_modules
+
+  server:
+    build:
+      context: ./server
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: gezar
+      DB_USER: gezar
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-gezar_dev_password}
+    volumes:
+      - ./server:/app
+      - server_node_modules:/app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: gezar
+      POSTGRES_USER: gezar
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gezar_dev_password}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gezar -d gezar"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  store_node_modules:
+  admin_node_modules:
+  server_node_modules:
+  postgres_data:

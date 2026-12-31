@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build output and coverage
+dist/
+**/dist/
+coverage/
+
+# Local environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+
+# Local database files
+*.sqlite
+*.sqlite3
