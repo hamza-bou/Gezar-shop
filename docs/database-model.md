@@ -82,6 +82,29 @@ erDiagram
     }
 ```
 
+## Implemented Prisma subset
+
+The initial Prisma schema is in `server/prisma/schema.prisma`; generated
+migrations are in `server/prisma/migrations/`. This first migration implements
+only `products`, `product_variants`, `categories`, `product_categories`, and
+`inventory_stock`. The conceptual users/orders portion of the diagram remains
+planned and is not part of this migration.
+
+- Each product/variation pair is unique by `(product_id, name)`.
+- Each variant has exactly one inventory row; on-hand and reserved stock use
+  PostgreSQL `NUMERIC(12, 3)`.
+- Catalog prices use Prisma `Decimal` mapped to `NUMERIC(12, 2)` as T02's
+  recommended implementation default, denominated in MAD. Owner confirmation
+  of price scale and rounding remains open before price calculation is
+  implemented.
+- The migration includes PostgreSQL `CHECK` constraints for nonnegative
+  on-hand/reserved values and `reserved_kg <= on_hand_kg`. Prisma ORM 7.10.1
+  cannot represent these constraints in the Prisma schema, so they are added
+  to the generated migration SQL and covered by the database integration test.
+
+See [architecture and security](./architecture-and-security.md#prisma-workflow)
+for the Prisma Client and migration commands.
+
 ## Proposed constraints and invariants
 
 - `users.email` is unique and normalized consistently before comparison.

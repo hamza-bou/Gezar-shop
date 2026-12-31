@@ -29,4 +29,6 @@ skills are in [`.github/skills/`](../../.github/skills/) at the repository root.
 | ID | Task | Status | Depends on | Detail |
 | --- | --- | --- | --- | --- |
 | T01 | Finalize product and stock classification | VERIFIED | None | [T01 plan](./T01-finalize-product-and-stock-classification.md) |
-| T02 | Bootstrap Prisma catalog and inventory schema | TO DO | T01 | [T02 plan](./T02-bootstrap-prisma-catalog-inventory-schema.md) |
+| T02 | Bootstrap Prisma catalog and inventory schema | VERIFIED | T01 | [T02 plan](./T02-bootstrap-prisma-catalog-inventory-schema.md) |
+| T03 | Build the public store catalog API | VERIFIED | T02 | [T03 plan](./T03-public-store-catalog-api.md) |
+| T04 | Build the store product catalog page | VERIFIED | T03 | [T04 plan](./T04-store-product-catalog-page.md) |

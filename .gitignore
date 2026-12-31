@@ -6,6 +6,7 @@ node_modules/
 dist/
 **/dist/
 coverage/
+/server/src/generated/prisma/
 
 # Local environment variables and secrets
 .env

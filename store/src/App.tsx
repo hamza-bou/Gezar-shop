@@ -1,11 +1,13 @@
-import "./App.css";
+import { BrowserRouter, Route, Routes } from "react-router";
+import { CatalogPage } from "./features/catalog/pages/CatalogPage";
 
 function App() {
   return (
-    <main className="app-shell">
-      <h1>Gezar Store</h1>
-      <p>Customer storefront starter.</p>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<CatalogPage />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 

@@ -1,0 +1,87 @@
+.product-card {
+  display: grid;
+  grid-template-columns: 0.45rem minmax(0, 1fr);
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e6e1d7;
+  border-radius: 1.25rem;
+  background: #fffefa;
+  box-shadow: 0 1rem 2.5rem rgb(35 54 42 / 7%);
+}
+
+.product-card__accent {
+  background: linear-gradient(180deg, #cf8b45, #9e523d);
+}
+
+.product-card__content {
+  min-width: 0;
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+.product-card__eyebrow {
+  margin: 0 0 0.6rem;
+  color: #8d5a39;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.product-card__title {
+  margin: 0;
+  color: #213c31;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.6rem, 3vw, 2.15rem);
+  font-weight: 600;
+}
+
+.product-card__description {
+  min-height: 3rem;
+  margin: 0.75rem 0 1.5rem;
+  color: #68756c;
+  line-height: 1.55;
+}
+
+.product-card__choice {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.product-card__choice label {
+  color: #32473b;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.product-card__choice select {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.65rem 2.5rem 0.65rem 0.85rem;
+  border: 1px solid #c9d0c8;
+  border-radius: 0.7rem;
+  background: #fff;
+  color: #213c31;
+  font: inherit;
+}
+
+.product-card__choice select:focus-visible {
+  outline: 3px solid #b8753d;
+  outline-offset: 3px;
+}
+
+.product-card__price {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin: 1.35rem 0 0;
+  color: #213c31;
+  font-size: 1.6rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.product-card__unit {
+  color: #64736a;
+  font-size: 0.9rem;
+  font-weight: 550;
+}

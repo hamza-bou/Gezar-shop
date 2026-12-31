@@ -2,18 +2,21 @@
 
 Gezar is an online shop for selling meat. The project is organized into three
 Applications: a customer-facing store, an administration app, and a backend API
-server. All application code is written in TypeScript with strict type checking;
-the linter rejects explicit `any` types.
+server.
 
 ## Project structure
 
 ```text
 gezar/
 ├── admin/       TypeScript React application for managing the shop
+├── docs/        Product, architecture, security, and database specifications
 ├── server/      TypeScript Express backend for store and admin API endpoints
 ├── store/       TypeScript React application for customers to browse and buy meat
 └── compose.yml  Docker Compose configuration for all apps and PostgreSQL
 ```
+
+See [`docs/README.md`](./docs/README.md) for the living project specifications
+and their decision status.
 
 ### `store/`
 
@@ -81,10 +84,24 @@ code.
 To work on the backend separately:
 
 ```bash
+# From the repository root, start the database.
+docker compose up -d db
+
 cd server
+# Copy this once; keep any local/custom values in .env.
+cp .env.example .env
 npm install
+npm run db:migrate:deploy
+npm run db:seed
 npm run dev
 ```
+
+The server reads `DATABASE_URL` from `server/.env` when running directly on
+your machine. The example uses the local Docker Compose database defaults.
+Keep `server/.env` private and out of version control.
+`npm run db:seed` upserts fictional Kefta/Cotlit products, stock, and
+`Demo`-prefixed categories for local testing; it is safe to rerun and refuses
+to run when `NODE_ENV=production`.
 
 The server's `npm run dev` command restarts it when files change. Use
 `npm run typecheck` to check types, `npm run build` to compile to `dist/`, and
@@ -102,7 +119,8 @@ Open the applications at:
 
 - Store: <http://localhost:5173>
 - Admin: <http://localhost:5174>
-- Server health check: <http://localhost:3000/health>
+- Catalog products API: <http://localhost:3000/api/catalog/products>
+- Catalog categories API: <http://localhost:3000/api/catalog/categories>
 - PostgreSQL: `localhost:5432`
 
 Stop the applications with:
