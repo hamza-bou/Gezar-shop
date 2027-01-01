@@ -236,6 +236,14 @@ test("public catalog returns only active products with sellable variants", async
   });
   categoryIds.push(activeCategory.id);
 
+  const secondActiveCategory = await prisma.category.create({
+    data: {
+      name: `T03 second category ${nameSuffix}`,
+      slug: `t03-second-category-${nameSuffix}`,
+    },
+  });
+  categoryIds.push(secondActiveCategory.id);
+
   const inactiveCategory = await prisma.category.create({
     data: {
       name: `T03 inactive category ${nameSuffix}`,
@@ -244,6 +252,27 @@ test("public catalog returns only active products with sellable variants", async
     },
   });
   categoryIds.push(inactiveCategory.id);
+
+  await prisma.productCategory.createMany({
+    data: [
+      {
+        productId: availableProduct.id,
+        categoryId: activeCategory.id,
+      },
+      {
+        productId: availableProduct.id,
+        categoryId: secondActiveCategory.id,
+      },
+      {
+        productId: availableProduct.id,
+        categoryId: inactiveCategory.id,
+      },
+      {
+        productId: soldOutProduct.id,
+        categoryId: activeCategory.id,
+      },
+    ],
+  });
 
   server = createApp().listen(0, "127.0.0.1");
   await new Promise<void>((resolve, reject) => {
@@ -310,4 +339,66 @@ test("public catalog returns only active products with sellable variants", async
     ),
     false,
   );
+
+  const activeCategoryResponse = await fetch(
+    `http://127.0.0.1:${address.port}/api/catalog/products?category=${activeCategory.slug}`,
+  );
+  assert.equal(activeCategoryResponse.status, 200);
+  const activeCategoryBody: unknown = await activeCategoryResponse.json();
+  assert.ok(isCatalogResponse(activeCategoryBody));
+  assert.deepEqual(
+    activeCategoryBody.products.map((product) => product.id),
+    [availableProduct.id],
+  );
+
+  const secondCategoryResponse = await fetch(
+    `http://127.0.0.1:${address.port}/api/catalog/products?category=${secondActiveCategory.slug}`,
+  );
+  assert.equal(secondCategoryResponse.status, 200);
+  const secondCategoryBody: unknown = await secondCategoryResponse.json();
+  assert.ok(isCatalogResponse(secondCategoryBody));
+  assert.deepEqual(
+    secondCategoryBody.products.map((product) => product.id),
+    [availableProduct.id],
+  );
+
+  for (const slug of [
+    `missing-category-${nameSuffix}`,
+    inactiveCategory.slug,
+  ]) {
+    const emptyCategoryResponse: Response = await fetch(
+      `http://127.0.0.1:${address.port}/api/catalog/products?category=${slug}`,
+    );
+    assert.equal(emptyCategoryResponse.status, 200);
+    const emptyCategoryBody: unknown = await emptyCategoryResponse.json();
+    assert.ok(isCatalogResponse(emptyCategoryBody));
+    assert.deepEqual(emptyCategoryBody.products, []);
+  }
+
+  const emptyCategoryQueryResponse = await fetch(
+    `http://127.0.0.1:${address.port}/api/catalog/products?category=`,
+  );
+  assert.equal(emptyCategoryQueryResponse.status, 400);
+  assert.deepEqual(await emptyCategoryQueryResponse.json(), {
+    error: {
+      code: "INVALID_QUERY",
+      message:
+        "The category query must be one lowercase slug with letters, digits, and single hyphens.",
+    },
+  });
+
+  const malformedCategoryQueryResponse = await fetch(
+    `http://127.0.0.1:${address.port}/api/catalog/products?category=Not%20a%20slug`,
+  );
+  assert.equal(malformedCategoryQueryResponse.status, 400);
+
+  const newlineCategoryQueryResponse = await fetch(
+    `http://127.0.0.1:${address.port}/api/catalog/products?category=${activeCategory.slug}%0A`,
+  );
+  assert.equal(newlineCategoryQueryResponse.status, 400);
+
+  const repeatedCategoryQueryResponse = await fetch(
+    `http://127.0.0.1:${address.port}/api/catalog/products?category=one&category=two`,
+  );
+  assert.equal(repeatedCategoryQueryResponse.status, 400);
 });

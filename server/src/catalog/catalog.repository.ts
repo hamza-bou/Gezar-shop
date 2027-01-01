@@ -1,8 +1,21 @@
 import { prisma } from "../db/prisma.ts";
 
-export function findActiveProducts() {
+export function findActiveProducts(categorySlug?: string) {
   return prisma.product.findMany({
-    where: { isActive: true },
+    where: {
+      isActive: true,
+      ...(categorySlug === undefined
+        ? {}
+        : {
+            categories: {
+              some: {
+                category: {
+                  is: { isActive: true, slug: categorySlug },
+                },
+              },
+            },
+          }),
+    },
     orderBy: { name: "asc" },
     select: {
       id: true,

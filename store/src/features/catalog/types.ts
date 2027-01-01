@@ -10,3 +10,9 @@ export interface CatalogProduct {
   description: string | null;
   variants: CatalogVariant[];
 }
+
+export interface CatalogCategory {
+  id: string;
+  name: string;
+  slug: string;
+}

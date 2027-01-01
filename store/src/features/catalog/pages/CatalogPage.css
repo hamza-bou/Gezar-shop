@@ -111,6 +111,35 @@
   font-size: 0.9rem;
 }
 
+.catalog-category-filter {
+  display: grid;
+  width: min(100%, 24rem);
+  gap: 0.55rem;
+  margin-bottom: 1.4rem;
+}
+
+.catalog-category-filter label {
+  color: #32473b;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.catalog-category-filter select {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.65rem 2.5rem 0.65rem 0.85rem;
+  border: 1px solid #c9d0c8;
+  border-radius: 0.7rem;
+  background: #fff;
+  color: #213c31;
+  font: inherit;
+}
+
+.catalog-category-filter select:focus-visible {
+  outline: 3px solid #b8753d;
+  outline-offset: 3px;
+}
+
 .product-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

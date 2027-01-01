@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
-import { fetchCatalogProducts } from "../api/catalog-api";
-import type { CatalogProduct } from "../types";
+import {
+  fetchCatalogCategories,
+  fetchCatalogProducts,
+} from "../api/catalog-api";
+import type { CatalogCategory, CatalogProduct } from "../types";
 import { ProductCard } from "../components/ProductCard";
 import "./CatalogPage.css";
 
@@ -10,16 +13,48 @@ type CatalogState =
   | { status: "empty" }
   | { status: "success"; products: CatalogProduct[] };
 
+type CategoryState =
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "success"; categories: CatalogCategory[] };
+
 export function CatalogPage() {
   const [retryCount, setRetryCount] = useState(0);
+  const [categoryRetryCount, setCategoryRetryCount] = useState(0);
+  const [selectedCategorySlug, setSelectedCategorySlug] = useState("");
   const [catalogState, setCatalogState] = useState<CatalogState>({
+    status: "loading",
+  });
+  const [categoryState, setCategoryState] = useState<CategoryState>({
     status: "loading",
   });
 
   useEffect(() => {
     const controller = new AbortController();
 
-    void fetchCatalogProducts(controller.signal)
+    void fetchCatalogCategories(controller.signal)
+      .then((categories) => {
+        setCategoryState({ status: "success", categories });
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        console.error("Unable to load catalog categories:", error);
+        setCategoryState({ status: "error" });
+      });
+
+    return () => controller.abort();
+  }, [categoryRetryCount]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    void fetchCatalogProducts(
+      controller.signal,
+      selectedCategorySlug || undefined,
+    )
       .then((products) => {
         setCatalogState(
           products.length > 0
@@ -37,7 +72,7 @@ export function CatalogPage() {
       });
 
     return () => controller.abort();
-  }, [retryCount]);
+  }, [retryCount, selectedCategorySlug]);
 
   return (
     <div className="store-page">
@@ -75,6 +110,48 @@ export function CatalogPage() {
             ) : null}
           </div>
 
+          {categoryState.status === "loading" ? (
+            <p className="catalog-message" role="status" aria-live="polite">
+              Loading categories…
+            </p>
+          ) : null}
+
+          {categoryState.status === "error" ? (
+            <div className="catalog-message catalog-message--error" role="alert">
+              <p>We couldn&apos;t load categories. Products are still shown.</p>
+              <button
+                className="catalog-retry"
+                type="button"
+                onClick={() => {
+                  setCategoryRetryCount((count) => count + 1);
+                }}
+              >
+                Try categories again
+              </button>
+            </div>
+          ) : null}
+
+          {categoryState.status === "success" ? (
+            <div className="catalog-category-filter">
+              <label htmlFor="catalog-category">Browse by category</label>
+              <select
+                id="catalog-category"
+                value={selectedCategorySlug}
+                onChange={(event) => {
+                  setCatalogState({ status: "loading" });
+                  setSelectedCategorySlug(event.currentTarget.value);
+                }}
+              >
+                <option value="">All products</option>
+                {categoryState.categories.map((category) => (
+                  <option key={category.id} value={category.slug}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+
           {catalogState.status === "loading" ? (
             <p className="catalog-message" role="status" aria-live="polite">
               Loading our selection…
@@ -99,7 +176,9 @@ export function CatalogPage() {
 
           {catalogState.status === "empty" ? (
             <p className="catalog-message" role="status">
-              No products are available right now. Please check back soon.
+              {selectedCategorySlug
+                ? "No available products in this category right now."
+                : "No products are available right now. Please check back soon."}
             </p>
           ) : null}
 

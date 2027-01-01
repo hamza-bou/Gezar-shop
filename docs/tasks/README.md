@@ -32,3 +32,6 @@ skills are in [`.github/skills/`](../../.github/skills/) at the repository root.
 | T02 | Bootstrap Prisma catalog and inventory schema | VERIFIED | T01 | [T02 plan](./T02-bootstrap-prisma-catalog-inventory-schema.md) |
 | T03 | Build the public store catalog API | VERIFIED | T02 | [T03 plan](./T03-public-store-catalog-api.md) |
 | T04 | Build the store product catalog page | VERIFIED | T03 | [T04 plan](./T04-store-product-catalog-page.md) |
+| T05 | Add store category browsing and filtering | VERIFIED | T04 | [T05 plan](./T05-store-category-browsing.md) |
+| T06 | Build shared authentication and admin access | VERIFIED | T02, T03 | [T06 plan](./T06-authentication-admin-access.md) |
+| T07 | Build admin catalog, stock, and order management | VERIFIED | T02, T03, T06 | [T07 plan](./T07-admin-catalog-stock-and-orders.md) |

@@ -94,12 +94,32 @@ validation library.
 - **bcrypt** is the intended password-hashing approach.
 - The same user can sign in to the store or admin application according to
   their role.
+- The first administrator is provisioned through a one-time local CLI command
+  that prompts for an email and password; the password is hashed, and no
+  default credentials or public bootstrap endpoint are provided.
+- Sessions are stored in the database, use an opaque cookie unavailable to
+  frontend JavaScript, and expire after eight hours.
 
-### Proposed API shape
+### API contract
 
-Use one endpoint, for example `POST /api/auth/login`, with credentials and a
-requested application context (`store` or `admin`). The exact request and
-response schemas are **Open**.
+The shared `POST /api/auth/login` request body is
+`{ "email": string, "password": string, "context": "store" | "admin" }`.
+Email addresses are trimmed and lowercased before lookup. Success returns
+`{ "user": { "id": string, "email": string, "role": "customer" | "admin" } }`
+and sets the session cookie. Invalid credentials return a generic `401`;
+customers requesting the `admin` context receive `403`.
+
+`GET /api/auth/me` returns the current authenticated user.
+`POST /api/auth/logout` revokes the current database session, clears the cookie,
+and returns `204`. The protected `GET /api/admin/session` endpoint returns the
+authenticated admin identity and is the admin app's session check.
+
+Protected catalog, stock, and order management is exposed below
+`/api/admin/manage/*` and is additionally enforced with `requireAdmin` even
+though the admin frontend has route guards. All mutations use validated
+input and repository/service business rules; catalog relationships, inventory
+changes, stock movements, order snapshots, and order transitions are
+transactional where multiple records change together.
 
 The server must authenticate the credentials and authorize access to the
 requested application:
@@ -115,22 +135,26 @@ screens in the client is not sufficient.
 
 ### Logout
 
-Both clients use the shared authentication system. A shared logout operation
-(for example, `POST /api/auth/logout`) is **Proposed**. Its exact behavior
-depends on the session/token mechanism, which remains **Open**.
+Both clients use the shared logout operation. Login and logout require an
+`Origin` header matching `AUTH_ALLOWED_ORIGINS`; local defaults allow the
+store and admin Vite origins.
 
 ### Security requirements and open decisions
 
 - Use bcrypt to hash passwords and verify password attempts; never log or
   return plaintext passwords.
+- The default bcrypt work factor is 12, configurable through `BCRYPT_COST`
+  within the supported range 10-15.
+- Login is limited to five attempts per source IP per 15-minute window.
+- Sessions contain a random opaque token in the browser; only its SHA-256
+  hash is persisted. The cookie is `HttpOnly`, `SameSite=Lax`, scoped to
+  `/api`, and `Secure` when `NODE_ENV=production`; its lifetime is eight
+  hours.
 - Authorize every protected API request on the server, not just at login.
 - A customer's role must never be accepted from client-provided data as proof
   of authorization.
-- Choose bcrypt work factor, login rate limiting, session expiration, and
-  password-reset policy before production use.
-- **Open:** cookie-backed sessions versus tokens, session storage/revocation,
-  CSRF protections, customer registration, and how the first admin account is
-  provisioned.
+- **Open:** CSRF protections for future state-changing business endpoints,
+  customer registration, and password-reset policy.
 
 ## PostgreSQL
 
@@ -141,9 +165,9 @@ depends on the session/token mechanism, which remains **Open**.
 - `DATABASE_URL` configures the server's Prisma PostgreSQL adapter. Compose
   provides the container URL; local Prisma CLI commands read the variable from
   the environment or an ignored `.env` file.
-- The initial Prisma schema and migration cover products, categories,
-  product/variant membership, and per-variant inventory. User, authentication,
-  and order persistence and their API endpoints remain unimplemented.
+- Prisma migrations cover products, categories, product/variant membership,
+  per-variant inventory, users, and database-backed authentication sessions.
+  Order persistence and its API endpoints remain unimplemented.
 - No production deployment target or URL is configured yet.
 
 ### Prisma workflow
@@ -156,7 +180,9 @@ Run these commands from `server/` with `DATABASE_URL` set:
 - `npm run db:migrate:deploy` applies committed migrations in deployment
   environments.
 - `npm run test:db` runs the focused PostgreSQL catalog/inventory integration
-  test against the configured database.
+  and authentication integration tests against the configured database.
+- `npm run auth:create-admin` interactively provisions the first admin account
+  when no admin exists. Run it from `server/`; the password prompt is masked.
 
 The server's `dev`, `build`, and `typecheck` scripts generate Prisma Client
 before using it. Do not commit `.env` files or database credentials. If a
