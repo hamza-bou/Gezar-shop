@@ -37,6 +37,9 @@ only agreed items are requirements.
   stock of another combination.
 - Stock is stored independently for each sellable product/variation
   combination, not as one shared quantity for a category or product.
+- A product may belong to multiple categories. Category names are
+  owner-managed through the admin dashboard and are not hard-coded in the
+  store; local seeded `Demo` categories are test data only.
 
 ### Proposed product behavior
 
@@ -44,15 +47,14 @@ only agreed items are requirements.
 - The customer selects a variation and a whole-kilogram quantity. The order line
   total is calculated from the requested weight and the server-side price per
   kilogram.
-- Products may be assigned to one or more categories; the category taxonomy and
-  multi-category behavior remain open.
 
 ### Open decisions
 
 - How a product without customer-selectable options is represented.
 - Maximum quantity per order line.
 - Price decimal scale and rounding rules.
-- Category taxonomy and whether products may belong to multiple categories.
+- The category taxonomy and category names to be entered through the admin
+  dashboard.
 - Product images, descriptions, labels, and additional availability rules
   beyond hiding unavailable combinations.
 
@@ -68,30 +70,39 @@ meat products and place orders.
 `Me3zi`), hide unavailable combinations, and hide a product card when all its
 variations are unavailable.
 
+The store catalog lets customers filter available products by one active
+category or view all products. Category names are loaded from the server and
+are not hard-coded in the store.
+
 ### Public catalog API
 
 `GET /api/catalog/products` is a public, read-only endpoint for the store. It
 returns active products with active variations whose independent available
 stock (`on_hand_kg - reserved_kg`) is at least 1 kg. A product with no such
 variations is omitted. Each variation's MAD `pricePerKg` is serialized as a
-decimal string to preserve precision. Category filtering is not included while
-the category taxonomy remains open.
+decimal string to preserve precision. The optional `category` query filters
+results to products assigned to the matching active category; products with
+multiple category assignments can appear in each matching result. A
+well-formed unknown or inactive category returns an empty product list. Blank,
+malformed, or repeated category query values return HTTP 400 with
+`INVALID_QUERY`; accepted slugs use lowercase letters and digits separated by
+single hyphens.
 
 `GET /api/catalog/categories` is a public, read-only endpoint that lists active
-category IDs, names, and slugs. It does not define category taxonomy or filter
-products by category.
+category IDs, names, and slugs. It does not define category taxonomy.
 
 The store catalog route `/` consumes the products endpoint, shows one card per
 returned product, and lets the customer select one of its returned variations.
 It displays the selected price per kilogram without performing stock
-calculations in the client.
+calculations in the client. It also loads active categories dynamically and
+lets the customer select one category or all products; category filtering is
+performed by the server.
 
 An unhandled server error returns HTTP 500 with a generic JSON error envelope;
 the underlying error is logged server-side and is not exposed to the client.
 
 ### Proposed capabilities
 
-- Browse products by category and see product variations.
 - See a variation's price per kilogram and select a whole-kilogram quantity.
 - See the calculated line price before submitting an order.
 - Review order contents and order status.
@@ -121,6 +132,14 @@ products/catalog, stock, orders, and shop statistics.
 - View and manage orders through their lifecycle.
 - View operational statistics, such as sales totals, order counts, and stock
   levels.
+
+### T07 implementation direction
+
+The first protected admin management surface supports category
+create/update/activation, product and variation create/update/activation,
+category assignments, independent stock adjustments with audit history, order
+listing/detail, and the agreed lifecycle transitions. Records are
+deactivated rather than hard-deleted. Stock movement records are append-only.
 
 ### Open decisions
 

@@ -9,6 +9,23 @@ datasource db {
   provider = "postgresql"
 }
 
+enum UserRole {
+  customer
+  admin
+
+  @@map("user_role")
+}
+
+enum OrderStatus {
+  NEW
+  PREPARED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+
+  @@map("order_status")
+}
+
 model Product {
   id          String            @id @default(uuid()) @db.Uuid
   name        String
@@ -30,6 +47,8 @@ model ProductVariant {
   isActive   Boolean         @default(true) @map("is_active")
   product    Product         @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   inventory  InventoryStock?
+  stockMovements StockMovement[]
+  orderItems OrderItem[]
 
   @@unique([productId, name], map: "product_variants_product_id_name_key")
   @@map("product_variants")
@@ -63,4 +82,81 @@ model InventoryStock {
   variant          ProductVariant @relation(fields: [productVariantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@map("inventory_stock")
+}
+
+model User {
+  id           String        @id @default(uuid()) @db.Uuid
+  email        String        @unique
+  passwordHash String        @map("password_hash")
+  role         UserRole      @default(customer)
+  isActive     Boolean       @default(true) @map("is_active")
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  sessions     AuthSession[]
+  stockMovements StockMovement[]
+  orders        Order[]
+
+  @@map("users")
+}
+
+model AuthSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("auth_sessions")
+}
+
+model StockMovement {
+  id              String         @id @default(uuid()) @db.Uuid
+  variantId       String         @map("variant_id") @db.Uuid
+  actorId         String?        @map("actor_id") @db.Uuid
+  deltaOnHandKg   Decimal        @map("delta_on_hand_kg") @db.Decimal(12, 3)
+  deltaReservedKg Decimal        @map("delta_reserved_kg") @db.Decimal(12, 3)
+  reason          String
+  onHandAfterKg   Decimal        @map("on_hand_after_kg") @db.Decimal(12, 3)
+  reservedAfterKg Decimal        @map("reserved_after_kg") @db.Decimal(12, 3)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  variant         ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  actor           User?          @relation(fields: [actorId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([variantId, createdAt])
+  @@map("stock_movements")
+}
+
+model Order {
+  id           String      @id @default(uuid()) @db.Uuid
+  customerId   String?     @map("customer_id") @db.Uuid
+  status       OrderStatus @default(NEW)
+  currencyCode String      @default("MAD") @map("currency_code")
+  totalAmount  Decimal     @map("total_amount") @db.Decimal(12, 2)
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  customer     User?       @relation(fields: [customerId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  items        OrderItem[]
+
+  @@index([status, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                  String         @id @default(uuid()) @db.Uuid
+  orderId             String         @map("order_id") @db.Uuid
+  productVariantId    String         @map("product_variant_id") @db.Uuid
+  productNameSnapshot String         @map("product_name_snapshot")
+  variantNameSnapshot String         @map("variant_name_snapshot")
+  quantityKg          Int            @map("quantity_kg")
+  unitPricePerKg      Decimal        @map("unit_price_per_kg") @db.Decimal(12, 2)
+  lineTotal           Decimal        @map("line_total") @db.Decimal(12, 2)
+  order               Order          @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  productVariant      ProductVariant @relation(fields: [productVariantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([orderId])
+  @@map("order_items")
 }

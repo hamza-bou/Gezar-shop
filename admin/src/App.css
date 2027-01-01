@@ -1,9 +1,0 @@
-.app-shell {
-  width: min(100% - 2rem, 72rem);
-  margin-inline: auto;
-  padding-block: 4rem;
-}
-
-.app-shell p {
-  color: #64748b;
-}

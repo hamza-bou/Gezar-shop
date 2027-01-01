@@ -46,5 +46,5 @@ The four individual skill files are:
 5. Update the specification if implementation reveals a deliberate change in
    the decision.
 
-The database model is conceptual: migrations and database access code have not
-been introduced yet.
+The database model documents the domain conceptually; the Prisma schema and
+migrations in `server/` are the source of truth for the implemented database.

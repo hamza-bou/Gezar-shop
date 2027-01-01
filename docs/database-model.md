@@ -102,6 +102,12 @@ planned and is not part of this migration.
   cannot represent these constraints in the Prisma schema, so they are added
   to the generated migration SQL and covered by the database integration test.
 
+T07 adds implemented Prisma models for stock movement audit records, orders,
+and order items. Stock movements record actor, signed stock deltas, reason,
+and resulting balances. Order items preserve product name, variation name,
+whole-kilogram quantity, MAD unit price, and line total. PostgreSQL constraints
+enforce positive order quantities and nonnegative totals/balances.
+
 See [architecture and security](./architecture-and-security.md#prisma-workflow)
 for the Prisma Client and migration commands.
 

@@ -93,15 +93,24 @@ cp .env.example .env
 npm install
 npm run db:migrate:deploy
 npm run db:seed
+npm run auth:create-admin
 npm run dev
 ```
 
 The server reads `DATABASE_URL` from `server/.env` when running directly on
 your machine. The example uses the local Docker Compose database defaults.
 Keep `server/.env` private and out of version control.
+Compose configures the server to use `db:5432` regardless of the host-local
+`DATABASE_URL`; set `SERVER_DATABASE_URL` only when intentionally connecting
+the container to another database.
 `npm run db:seed` upserts fictional Kefta/Cotlit products, stock, and
 `Demo`-prefixed categories for local testing; it is safe to rerun and refuses
 to run when `NODE_ENV=production`.
+`npm run auth:create-admin` prompts for the initial admin email and masked
+password, and refuses to create another admin once one exists. The admin app
+signs in at <http://localhost:5174>; its API calls use the Vite `/api` proxy.
+Set `AUTH_ALLOWED_ORIGINS` and `BCRYPT_COST` in `server/.env` to override the
+local defaults when needed.
 
 The server's `npm run dev` command restarts it when files change. Use
 `npm run typecheck` to check types, `npm run build` to compile to `dist/`, and
@@ -113,6 +122,14 @@ From the project root, start all applications with:
 
 ```bash
 docker compose up --build
+```
+
+For a fresh database, initialize the schema and create the first admin from a
+second terminal:
+
+```bash
+docker compose exec server npm run db:migrate:deploy
+docker compose exec server npm run auth:create-admin
 ```
 
 Open the applications at:

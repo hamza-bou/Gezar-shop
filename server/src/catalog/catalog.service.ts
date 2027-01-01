@@ -8,8 +8,8 @@ export async function getStoreCategories() {
   return { categories };
 }
 
-export async function getStoreCatalog() {
-  const products = await findActiveProducts();
+export async function getStoreCatalog(categorySlug?: string) {
+  const products = await findActiveProducts(categorySlug);
 
   return {
     products: products.flatMap((product) => {
